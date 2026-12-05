@@ -15,7 +15,7 @@
       }
     },
     "error": {
-      "invalid_key": "The player key must be exactly 32 characters when authentication is enabled."
+      "invalid_key": "The player key must be exactly 32 characters and cannot be all zeros when authentication is enabled. Leave it blank when authentication is disabled."
     }
   },
   "options": {
@@ -33,7 +33,7 @@
       }
     },
     "error": {
-      "invalid_key": "The player key must be exactly 32 characters when authentication is enabled."
+      "invalid_key": "The player key must be exactly 32 characters and cannot be all zeros when authentication is enabled. Leave it blank when authentication is disabled."
     }
   }
 }

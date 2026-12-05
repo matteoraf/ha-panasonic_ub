@@ -1,6 +1,5 @@
 """Media Player entity for Panasonic UB Blu-ray players."""
 
-from datetime import datetime
 import logging
 
 import voluptuous as vol
@@ -63,7 +62,6 @@ class PanasonicBlurayEntity(CoordinatorEntity, MediaPlayerEntity):
         self, name: str, coordinator: PanasonicUBCoordinator, entry_id: str
     ) -> None:
         """Initialize the entity."""
-        self._media_position_updated_at: datetime | None = None
         super().__init__(coordinator)
         self._name = name
         self._entry_id = entry_id
@@ -72,7 +70,7 @@ class PanasonicBlurayEntity(CoordinatorEntity, MediaPlayerEntity):
     def _handle_coordinator_update(self) -> None:
         """Record when the reported playback position was refreshed."""
         if self.coordinator.data and self.coordinator.data.get("position") is not None:
-            self._media_position_updated_at = utcnow()
+            self._attr_media_position_updated_at = utcnow()
         super()._handle_coordinator_update()
 
     @property
@@ -129,11 +127,6 @@ class PanasonicBlurayEntity(CoordinatorEntity, MediaPlayerEntity):
         if self.coordinator.data:
             return self.coordinator.data.get("position")
         return None
-
-    @property
-    def media_position_updated_at(self) -> datetime | None:
-        """Return when the current playback position was refreshed."""
-        return self._media_position_updated_at
 
     @property
     def supported_features(self) -> MediaPlayerEntityFeature:

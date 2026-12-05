@@ -17,6 +17,24 @@ from .const import (
 )
 
 
+def _normalize_key(user_input: dict) -> str | None:
+    """Validate the player key and return the value to store.
+
+    Returns None if the key is invalid. A blank key is only allowed when
+    authentication is disabled, in which case a placeholder is stored because
+    the API requires a 32-character key even though it is never sent.
+    """
+    auth_enabled = user_input.get(CONF_AUTH_ENABLE, True)
+    raw_key = (user_input.get(CONF_KEY) or "").strip()
+    if not raw_key:
+        return None if auth_enabled else DEFAULT_SECRET_KEY
+    if len(raw_key) != 32:
+        return None
+    if auth_enabled and raw_key == DEFAULT_SECRET_KEY:
+        return None
+    return raw_key
+
+
 class PanasonicUBConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Panasonic UB."""
 
@@ -33,15 +51,11 @@ class PanasonicUBConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
 
         if user_input is not None:
-            auth_enabled = user_input.get(CONF_AUTH_ENABLE, True)
-            raw_key = (user_input.get(CONF_KEY) or "").strip()
-            invalid_key = len(raw_key) not in (0, 32) or (
-                auth_enabled and (len(raw_key) != 32 or raw_key == DEFAULT_SECRET_KEY)
-            )
-            if invalid_key:
+            key = _normalize_key(user_input)
+            if key is None:
                 errors["base"] = "invalid_key"
             else:
-                data = {**user_input, CONF_KEY: raw_key or DEFAULT_SECRET_KEY}
+                data = {**user_input, CONF_KEY: key}
                 return self.async_create_entry(
                     title=data.get(CONF_NAME, DEFAULT_NAME), data=data
                 )
@@ -76,16 +90,12 @@ class PanasonicUBOptionsFlowHandler(config_entries.OptionsFlow):
         errors = {}
 
         if user_input is not None:
-            auth_enabled = user_input.get(CONF_AUTH_ENABLE, True)
-            raw_key = (user_input.get(CONF_KEY) or "").strip()
-            invalid_key = len(raw_key) not in (0, 32) or (
-                auth_enabled and (len(raw_key) != 32 or raw_key == DEFAULT_SECRET_KEY)
-            )
-            if invalid_key:
+            key = _normalize_key(user_input)
+            if key is None:
                 errors["base"] = "invalid_key"
             else:
                 # When options are saved, update the main config entry data.
-                data = {**user_input, CONF_KEY: raw_key or DEFAULT_SECRET_KEY}
+                data = {**user_input, CONF_KEY: key}
                 self.hass.config_entries.async_update_entry(
                     self.config_entry,
                     data=data,
@@ -94,6 +104,10 @@ class PanasonicUBOptionsFlowHandler(config_entries.OptionsFlow):
 
         # Load current values from the config entry
         current_data = self.config_entry.data
+        # Don't show the internal placeholder key to the user.
+        current_key = current_data.get(CONF_KEY, "")
+        if current_key == DEFAULT_SECRET_KEY:
+            current_key = ""
 
         # Build schema with current values as defaults
         options_schema = vol.Schema(
@@ -103,9 +117,7 @@ class PanasonicUBOptionsFlowHandler(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_NAME, default=current_data.get(CONF_NAME, DEFAULT_NAME)
                 ): str,
-                vol.Optional(
-                    CONF_KEY, default=current_data.get(CONF_KEY, "")
-                ): str,
+                vol.Optional(CONF_KEY, default=current_key): str,
                 vol.Optional(
                     CONF_AUTH_ENABLE, default=current_data.get(CONF_AUTH_ENABLE, True)
                 ): bool,

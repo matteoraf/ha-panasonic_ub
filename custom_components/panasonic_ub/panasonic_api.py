@@ -166,6 +166,14 @@ class PanasonicSecureAPI:
                         if response_lines
                         else None
                     )
+                    if response_code == "52":
+                        _LOGGER.warning(
+                            "Player rejected %s: authentication failed (status 52). "
+                            "Check the player key, or disable authentication if the "
+                            "player does not require it",
+                            command_code,
+                        )
+                        return None
                     if response_code != "00":
                         _LOGGER.debug(
                             "Player rejected %s with protocol status %s",
