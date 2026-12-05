@@ -155,7 +155,33 @@ class PanasonicSecureAPI:
             async with asyncio.timeout(4):
                 resp = await self._session.post(url, data=data, headers=self._headers)
                 if resp.status == 200:
-                    return await resp.text()
+                    response_text = await resp.text()
+                    response_lines = [
+                        line.strip()
+                        for line in response_text.splitlines()
+                        if line.strip()
+                    ]
+                    response_code = (
+                        response_lines[0].split(",", 1)[0].strip()
+                        if response_lines
+                        else None
+                    )
+                    if response_code == "52":
+                        _LOGGER.warning(
+                            "Player rejected %s: authentication failed (status 52). "
+                            "Check the player key, or disable authentication if the "
+                            "player does not require it",
+                            command_code,
+                        )
+                        return None
+                    if response_code != "00":
+                        _LOGGER.debug(
+                            "Player rejected %s with protocol status %s",
+                            command_code,
+                            response_code,
+                        )
+                        return None
+                    return response_text
                 return None
         except (TimeoutError, aiohttp.ClientError) as err:
             _LOGGER.debug("Error sending command %s: %s", command_code, err)
@@ -180,14 +206,7 @@ class PanasonicSecureAPI:
         return result is not None
 
     async def get_status(self) -> str | None:
-        """Poll the device status using REVIEW.
-
-        Returns:
-            str: The status code (e.g. '08') if successful.
-            None: If the device is unreachable (Unavailable).
-
-        """
-        # REVIEW typically requires Auth, so we default to enabled for this call
+        """Poll the device status using REVIEW."""
         response_text = await self.send_command(
             COMMAND_MAPPING["STATUS"], enable_auth=True
         )

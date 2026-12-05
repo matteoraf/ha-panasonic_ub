@@ -36,7 +36,10 @@ class PanasonicUBCoordinator(DataUpdateCoordinator):
         if status_code is None:
             return {"status_code": None, "position": None}
 
-        data = {"status_code": status_code, "position": None}
+        data = {
+            "status_code": status_code,
+            "position": None,
+        }
 
         # 2. Get Time (if playing)
         mapped_status = STATUS_MAPPING.get(status_code)
@@ -44,6 +47,7 @@ class PanasonicUBCoordinator(DataUpdateCoordinator):
         # Check time if we are in a playback state
         if mapped_status in [
             "PLAYBACK",
+            "PAUSED",
             "CUE_PLAYBACK",
             "REV_PLAYBACK",
             "SLOW_FORWARD",

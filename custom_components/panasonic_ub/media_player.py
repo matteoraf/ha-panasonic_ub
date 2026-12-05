@@ -24,6 +24,7 @@ from homeassistant.helpers.entity_platform import (
     async_get_current_platform,
 )
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util.dt import utcnow
 
 from .const import COMMAND_MAPPING, DOMAIN, STATUS_MAPPING
 from .coordinator import PanasonicUBCoordinator
@@ -65,6 +66,12 @@ class PanasonicBlurayEntity(CoordinatorEntity, MediaPlayerEntity):
         self._name = name
         self._entry_id = entry_id
         self._attr_unique_id = entry_id
+
+    def _handle_coordinator_update(self) -> None:
+        """Record when the reported playback position was refreshed."""
+        if self.coordinator.data and self.coordinator.data.get("position") is not None:
+            self._attr_media_position_updated_at = utcnow()
+        super()._handle_coordinator_update()
 
     @property
     def name(self) -> str:
@@ -168,7 +175,8 @@ class PanasonicBlurayEntity(CoordinatorEntity, MediaPlayerEntity):
 
     async def async_media_play(self) -> None:
         """Send play command."""
-        await self.coordinator.api.send_key("PLAY")
+        if not await self.coordinator.api.send_key("PLAY"):
+            return
 
         # Optimistic update: Set status to Playback code "08"
         if self.coordinator.data:
@@ -179,7 +187,8 @@ class PanasonicBlurayEntity(CoordinatorEntity, MediaPlayerEntity):
 
     async def async_media_pause(self) -> None:
         """Send pause command."""
-        await self.coordinator.api.send_key("PAUSE")
+        if not await self.coordinator.api.send_key("PAUSE"):
+            return
 
         # Optimistic update: Set status to Paused code "09"
         if self.coordinator.data:
@@ -190,7 +199,8 @@ class PanasonicBlurayEntity(CoordinatorEntity, MediaPlayerEntity):
 
     async def async_media_stop(self) -> None:
         """Send stop command."""
-        await self.coordinator.api.send_key("STOP")
+        if not await self.coordinator.api.send_key("STOP"):
+            return
 
         # Optimistic update: Set status to Stopped code "00"
         if self.coordinator.data:
